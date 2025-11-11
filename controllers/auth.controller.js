@@ -4,12 +4,16 @@ const jwt = require('jsonwebtoken');
 require('dotenv').config();
 
 exports.signup = async (req, res) => {
-  const { firstName, lastName, email, password } = req.body;
+  const { firstName, lastName, email, password } = req.body || {};
+
+  if (!firstName || !lastName || !email || !password) {
+    return res.status(400).json({ message: 'firstName, lastName, email and password are required' });
+  }
 
   try {
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      return res.status(409).json({ message: 'Email already in use' });
+      return res.status(409).json({ message: 'Email already exists' });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -28,12 +32,16 @@ exports.signup = async (req, res) => {
 };
 
 exports.signin = async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password } = req.body || {};
+
+  if (!email || !password) {
+    return res.status(400).json({ message: 'Email and password are required' });
+  }
 
   try {
     const user = await User.findOne({ email });
     if (!user) {
-      return res.status(409).json({ message: 'Signin failed' });
+      return res.status(401).json({ message: 'Signin failed' });
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
@@ -42,7 +50,7 @@ exports.signin = async (req, res) => {
     }
 
     const token = jwt.sign({ _id: user._id, email: user.email }, process.env.JWT_SECRET );
-    return res.status(201).json({ message: 'User successfully signed in', token });
+    return res.status(200).json({ message: 'User successfully signed in', token });
   } catch (error) {
     return res.status(500).json({ message: 'Server error', error });
   }
